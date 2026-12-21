@@ -73,6 +73,7 @@ fn handle_connection(stream: TcpStream, database: Arc<Mutex<Database>>) -> std::
                 let response_raw = Response::Error(error);
                 let response = response_to_string(&response_raw);
                 reader.get_mut().write_all(response.as_bytes())?;
+                reader.get_mut().write_all(b"\r\n")?;
             }
         }
     }
