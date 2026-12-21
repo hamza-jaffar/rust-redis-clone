@@ -7,17 +7,23 @@ use crate::command::Response;
 use crate::database::Database;
 use crate::executer::execute;
 use crate::parser::parse_command;
+use crate::persistence::load_into_database;
 use crate::protocol::response_to_string;
 
 mod command;
 mod database;
 mod executer;
 mod parser;
-mod protocol;
 mod persistence;
+mod protocol;
 
 fn main() -> std::io::Result<()> {
     let database = Arc::new(Mutex::new(Database::new()));
+
+    {
+        let mut db = database.lock().unwrap();
+        load_into_database(&mut db)?;
+    }
 
     let lisnter = TcpListener::bind("127.0.0.1:6379").expect("Failed to bind server");
 

@@ -41,3 +41,21 @@ pub fn execute(database: &mut Database, command: Command) -> Response {
         Command::Ping => Response::SimpleString(String::from("PONG")),
     }
 }
+
+pub fn apply_command(database: &mut Database, command: Command) -> Response {
+    match command {
+        Command::Set(key, value) => {
+            database.set(key, value);
+            Response::SimpleString(String::from("OK"))
+        }
+        Command::Get(key) => match database.get(&key) {
+            Some(value) => Response::SimpleString(value.clone()),
+            None => Response::Nil,
+        },
+        Command::Delete(key) => match database.delete(&key) {
+            Some(_) => Response::Integer(1),
+            None => Response::Integer(0),
+        },
+        _ => Response::Nil,
+    }
+}
