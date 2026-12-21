@@ -1,6 +1,6 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 use std::thread;
 
 use crate::command::Response;
@@ -18,10 +18,10 @@ mod persistence;
 mod protocol;
 
 fn main() -> std::io::Result<()> {
-    let database = Arc::new(Mutex::new(Database::new()));
+    let database = Arc::new(RwLock::new(Database::new()));
 
     {
-        let mut db = database.lock().unwrap();
+        let mut db = database.write().unwrap();
         load_into_database(&mut db)?;
     }
 
@@ -50,7 +50,7 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn handle_connection(stream: TcpStream, database: Arc<Mutex<Database>>) -> std::io::Result<()> {
+fn handle_connection(stream: TcpStream, database: Arc<RwLock<Database>>) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
 
     loop {
@@ -68,8 +68,7 @@ fn handle_connection(stream: TcpStream, database: Arc<Mutex<Database>>) -> std::
         match command {
             Ok(value) => {
                 let response_raw = {
-                    let mut db = database.lock().unwrap();
-                    execute(&mut db, value)
+                    execute(&database, value)
                 };
 
                 let response = response_to_string(&response_raw);

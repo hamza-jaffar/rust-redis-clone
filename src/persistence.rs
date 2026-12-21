@@ -1,5 +1,5 @@
-use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::fs::{self, OpenOptions};
+use std::io::{BufRead, BufReader, Seek, Write};
 use std::io::{
     Error,
     ErrorKind::{InvalidData, NotFound},
@@ -18,18 +18,24 @@ pub fn append_command(command: &str) -> std::io::Result<()> {
         .append(true)
         .open(FILE_PATH)?;
 
-    write!(file, "{command}\\n")?;
+    write!(file, "{command}\n")?;
     file.sync_data()?;
 
     Ok(())
 }
 
 pub fn load_into_database(database: &mut Database) -> std::io::Result<()> {
-    match File::open(FILE_PATH) {
+    match OpenOptions::new()
+        .create(true)
+        .write(true)
+        .read(true)
+        .open(FILE_PATH)
+    {
         Ok(file) => {
             let mut reader = BufReader::new(file);
             let mut buf = Vec::new();
             let mut index = 0;
+            let mut last_valid_position = 0;
 
             loop {
                 buf.clear();
@@ -42,6 +48,8 @@ pub fn load_into_database(database: &mut Database) -> std::io::Result<()> {
 
                 // If line did not end with \n ignore the line
                 if !buf.ends_with(b"\n") {
+                    reader.get_ref().set_len(last_valid_position)?;
+                    reader.get_ref().sync_data()?;
                     break;
                 }
 
@@ -65,6 +73,8 @@ pub fn load_into_database(database: &mut Database) -> std::io::Result<()> {
                         ));
                     }
                 }
+
+                last_valid_position = reader.stream_position()?;
 
                 index += 1;
             }
