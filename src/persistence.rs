@@ -18,7 +18,7 @@ pub fn append_command(command: &str) -> std::io::Result<()> {
         .append(true)
         .open(FILE_PATH)?;
 
-    write!(file, "{command}\n")?;
+    writeln!(file, "{command}")?;
     file.sync_data()?;
 
     Ok(())
