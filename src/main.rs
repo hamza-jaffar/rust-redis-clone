@@ -21,6 +21,8 @@ mod parser;
 mod persistence;
 mod protocol;
 
+const MAX_CONNECTIONS: usize = 2;
+
 fn main() -> std::io::Result<()> {
     // Shared database
     let database = Arc::new(RwLock::new(Database::new()));
@@ -53,8 +55,16 @@ fn main() -> std::io::Result<()> {
     let mut handles = Vec::new();
 
     while !shutdown.load(Ordering::SeqCst) {
+        cleanup_finished_threads(&mut handles);
+
         match listener.accept() {
             Ok((stream, _address)) => {
+                if handles.len() >= MAX_CONNECTIONS {
+                    println!("Maximum connections reached.");
+
+                    drop(stream);
+                    continue;
+                }
                 let db = Arc::clone(&database);
                 let shutdown_flag = Arc::clone(&shutdown);
 
@@ -142,4 +152,20 @@ fn handle_connection(
     }
 
     Ok(())
+}
+
+fn cleanup_finished_threads(handles: &mut Vec<thread::JoinHandle<()>>) {
+    let mut index = 0;
+
+    while index < handles.len() {
+        if handles[index].is_finished() {
+            let handle = handles.swap_remove(index);
+
+            if handle.join().is_err() {
+                println!("A connection thread panicked.");
+            }
+        } else {
+            index += 1;
+        }
+    }
 }
