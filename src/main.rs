@@ -14,6 +14,7 @@ mod database;
 mod executer;
 mod parser;
 mod protocol;
+mod persistence;
 
 fn main() -> std::io::Result<()> {
     let database = Arc::new(Mutex::new(Database::new()));
